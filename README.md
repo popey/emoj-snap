@@ -12,3 +12,24 @@ Find and display emoji in your terminal:
 
 
 [![Get it from the Snap Store](https://snapcraft.io/static/images/badges/en/snap-store-white.svg)](https://snapcraft.io/emoj)
+
+## Updating the source and dependencies
+
+With Python 3, PyYAML, git, and the Node version pinned in the recipe:
+
+```sh
+python3 scripts/update-source.py             # Offline identity checks
+python3 scripts/update-source.py latest      # Prepare a new release
+python3 -m unittest discover -s tests -v
+```
+
+The updater resolves a release tag to its immutable commit and prepares the snap
+version, `snap/local/upstream.json` package manifest and npm lockfile together.
+It rejects version/source mismatches, moved tags, downgrades and unreviewed
+dependency sources. An unchanged release keeps the current lockfile bytes. npm
+lock generation disables lifecycle scripts; the build checks its fetched
+`package.json` against the reviewed manifest before using `npm ci` and compiling.
+
+The scheduled workflow creates a PR and dispatches strict installed CI on its
+branch. Review the source/dependency diff and exact-head test result before
+merging. It does not merge or publish. Stable promotion remains manual.

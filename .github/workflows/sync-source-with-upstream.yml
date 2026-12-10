@@ -1,0 +1,49 @@
+name: Review upstream source and lockfile updates
+on:
+  schedule:
+    - cron: '41 7 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: emoj-source-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - name: Install updater dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes python3-yaml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.1'
+      - name: Validate current source and update boundaries
+        run: python3 -m unittest discover -s tests -v
+      - name: Prepare matching source and lockfile
+        run: python3 scripts/update-source.py latest
+      - name: Open reviewed source update
+        id: pr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: update-emoj-source
+          add-paths: |
+            snap/snapcraft.yaml
+            snap/local/package-lock.json
+            snap/local/upstream.json
+          commit-message: Update Emoj release source and dependency lock together
+          title: Update Emoj release source and dependency lock
+          body: |
+            Resolves the upstream release tag to a full commit and updates the recipe version, reviewed package manifest and npm lock together.
+            Lock generation disables lifecycle scripts. The build checks the fetched source manifest and uses npm ci before compiling the CLI.
+            The strict build/review/installed test workflow is explicitly dispatched on this branch because GITHUB_TOKEN-created PRs do not trigger ordinary PR workflows.
+            Review the source and dependency diff plus passing exact-head CI before merging. Stable remains manual.
+      - name: Validate the PR branch
+        if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run test-snap-can-build.yml --ref update-emoj-source
