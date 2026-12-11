@@ -81,10 +81,14 @@ def run(command, cwd):
     except subprocess.CalledProcessError as error:
         detail = error.stderr or '(no stderr)'
         # Keep useful git/npm diagnostics without exposing credentials in CI.
-        for name, secret in os.environ.items():
-            if secret and any(word in name.upper() for word in ('TOKEN', 'PASSWORD', 'SECRET')):
-                detail = detail.replace(secret, '[redacted]')
+        secrets = {secret for name, secret in os.environ.items()
+                   if secret and any(word in name.upper() for word in ('TOKEN', 'PASSWORD', 'SECRET'))}
+        for secret in sorted(secrets, key=len, reverse=True):
+            detail = detail.replace(secret, '[redacted]')
         detail = re.sub(r'(https?://)[^\s/@]+(?::[^\s/@]*)?@', r'\1[redacted]@', detail)
+        # Query strings can carry credentials unknown to this environment,
+        # including provider-specific or percent-encoded parameter names.
+        detail = re.sub(r'(https?://[^\s?#]+)\?[^\s]*', r'\1?[redacted]', detail)
         raise RuntimeError(f'{Path(command[0]).name} failed (exit {error.returncode}): {detail[-4000:]}') from None
 
 

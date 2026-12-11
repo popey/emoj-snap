@@ -14,7 +14,10 @@ def api(path, method='GET', fields=None):
     command = ['gh', 'api', '--method', method, path]
     for key, value in (fields or {}).items():
         command += ['-f', f'{key}={value}']
-    result = subprocess.run(command, text=True, capture_output=True, timeout=60)
+    try:
+        result = subprocess.run(command, text=True, capture_output=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f'GitHub API {method} timed out; inspect the Actions run before retrying') from None
     if result.returncode:
         # Do not expose authenticated CLI diagnostics or retry ambiguous POSTs.
         raise RuntimeError(f'GitHub API {method} failed (exit {result.returncode}); inspect the Actions run before retrying')

@@ -115,6 +115,12 @@ class DispatchTest(unittest.TestCase):
             self.execute()
         self.assertEqual(self.posts, 1)
 
+    def test_api_timeout_warns_about_ambiguous_dispatch_without_retry(self):
+        with patch.object(dispatch.subprocess, 'run', side_effect=dispatch.subprocess.TimeoutExpired(['gh'], 60)) as run:
+            with self.assertRaisesRegex(RuntimeError, 'POST timed out; inspect the Actions run before retrying'):
+                dispatch.api('repos/owner/repo/actions/workflows/test.yml/dispatches', 'POST', {'ref': 'branch'})
+            self.assertEqual(run.call_count, 1)
+
     def test_overall_deadline_fails(self):
         with self.assertRaisesRegex(RuntimeError, 'Timed out'):
             self.execute(timeout=10)

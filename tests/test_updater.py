@@ -15,6 +15,16 @@ spec.loader.exec_module(updater)
 
 
 class UpdaterTest(unittest.TestCase):
+    def test_overlapping_secrets_and_url_queries_are_redacted(self):
+        error = subprocess.CalledProcessError(1, ['git'], stderr='short-long-tail short https://host.invalid/repo?token=unknown-secret&other=value https://host.invalid/?%74oken=encoded-secret')
+        with patch.object(updater.subprocess, 'check_output', side_effect=error), patch.dict(updater.os.environ, {'FIRST_TOKEN': 'short', 'SECOND_TOKEN': 'short-long-tail'}):
+            with self.assertRaises(RuntimeError) as caught:
+                updater.run(['git', 'fetch'], ROOT)
+        message = str(caught.exception)
+        for secret in ('short', 'long-tail', 'unknown-secret', 'encoded-secret', 'other=value'):
+            self.assertNotIn(secret, message)
+        self.assertIn('https://host.invalid/repo?[redacted]', message)
+
     def test_command_failure_preserves_bounded_redacted_stderr(self):
         error = subprocess.CalledProcessError(42, ['npm'], stderr='x' * 5000 + '\nregistry unavailable token-value https://user:password@host.invalid/')
         with patch.object(updater.subprocess, 'check_output', side_effect=error), patch.dict(updater.os.environ, {'GH_TOKEN': 'token-value'}):
