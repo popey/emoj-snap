@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +15,18 @@ spec.loader.exec_module(updater)
 
 
 class UpdaterTest(unittest.TestCase):
+    def test_command_failure_preserves_bounded_redacted_stderr(self):
+        error = subprocess.CalledProcessError(42, ['npm'], stderr='x' * 5000 + '\nregistry unavailable token-value https://user:password@host.invalid/')
+        with patch.object(updater.subprocess, 'check_output', side_effect=error), patch.dict(updater.os.environ, {'GH_TOKEN': 'token-value'}):
+            with self.assertRaises(RuntimeError) as caught:
+                updater.run(['npm', 'install'], ROOT)
+        message = str(caught.exception)
+        self.assertIn('registry unavailable', message)
+        self.assertIn('exit 42', message)
+        self.assertNotIn('token-value', message)
+        self.assertNotIn('user:password', message)
+        self.assertLess(len(message), 4100)
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)

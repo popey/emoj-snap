@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -75,7 +76,16 @@ def check(root, source_manifest=None):
 
 
 def run(command, cwd):
-    return subprocess.check_output(command, cwd=cwd, text=True, stderr=subprocess.PIPE).strip()
+    try:
+        return subprocess.check_output(command, cwd=cwd, text=True, stderr=subprocess.PIPE).strip()
+    except subprocess.CalledProcessError as error:
+        detail = error.stderr or '(no stderr)'
+        # Keep useful git/npm diagnostics without exposing credentials in CI.
+        for name, secret in os.environ.items():
+            if secret and any(word in name.upper() for word in ('TOKEN', 'PASSWORD', 'SECRET')):
+                detail = detail.replace(secret, '[redacted]')
+        detail = re.sub(r'(https?://)[^\s/@]+(?::[^\s/@]*)?@', r'\1[redacted]@', detail)
+        raise RuntimeError(f'{Path(command[0]).name} failed (exit {error.returncode}): {detail[-4000:]}') from None
 
 
 def resolve_source(tag, directory):

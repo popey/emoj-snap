@@ -30,6 +30,7 @@ dependency sources. An unchanged release keeps the current lockfile bytes. npm
 lock generation disables lifecycle scripts; the build checks its fetched
 `package.json` against the reviewed manifest before using `npm ci` and compiling.
 
-The scheduled workflow creates a PR and dispatches strict installed CI on its
-branch. Review the source/dependency diff and exact-head test result before
+The scheduled workflow creates a PR, dispatches strict installed CI once, and
+waits up to 90 minutes for a successful run on that exact PR commit. It rejects
+moved branches, ambiguous runs, failures and timeouts. Review the source/dependency diff and exact-head test result before
 merging. It does not merge or publish. Stable promotion remains manual.
