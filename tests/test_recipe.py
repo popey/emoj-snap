@@ -22,7 +22,7 @@ class RecipeTest(unittest.TestCase):
             part["source-commit"],
             source["commit"],
         )
-        self.assertEqual(part["npm-node-version"], "22.23.1")
+        self.assertEqual(part["npm-node-version"], "22")
         self.assertEqual(part["stage-packages"], ["xsel=1.2.1-1"])
 
     def test_lockfile_matches_reviewed_source_dependencies(self):

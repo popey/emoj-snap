@@ -73,7 +73,11 @@ jobs:
           snap run emoj --help
           test "$(snap run emoj unicorn --limit=1)" = "🦄"
           # shellcheck disable=SC2016 -- expand $SNAP inside snap's shell.
-          test "$(snap run --shell emoj -c '$SNAP/bin/node --version')" = "v22.23.1"
+          case "$(snap run --shell emoj -c '$SNAP/bin/node --version')" in
+            v22.*) ;;
+            *) exit 1 ;;
+          esac
+          snap run --shell emoj -c 'test ! -e "$SNAP/lib/node_modules/npm" && test ! -e "$SNAP/lib/node_modules/corepack"'
 
       - name: Upload artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
