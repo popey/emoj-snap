@@ -20,11 +20,15 @@ parts:
     plugin: npm
     source: https://github.com/sindresorhus/emoj.git
     source-type: git
-    # Immutable commit underlying the annotated v4.2.0 tag.
+    # Immutable release commit; provenance and package manifest: snap/local/upstream.json.
     source-commit: 3e59ea0925001d0677b36c982ed53c4c0c9e6962
     npm-include-node: true
     npm-node-version: "22.23.1"
+    build-packages:
+      - python3-yaml
     override-build: |
+      /usr/bin/python3 "$CRAFT_PROJECT_DIR/scripts/update-source.py" \
+        --source-manifest "$CRAFT_PART_SRC/package.json"
       # Let the plugin provision Node, but do not let its default global install
       # resolve or execute upstream dependency ranges. The real installation
       # below is driven by our reviewed lockfile.

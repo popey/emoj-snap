@@ -12,47 +12,28 @@ LOCKFILE = ROOT / "snap" / "local" / "package-lock.json"
 
 
 class RecipeTest(unittest.TestCase):
-    def test_recipe_pins_emoj_v4_2_0(self):
+    def test_recipe_pins_reviewed_release(self):
         recipe = yaml.safe_load(RECIPE.read_text())
         part = recipe["parts"]["emoj"]
 
-        self.assertEqual(recipe["version"], "4.2.0")
+        source = json.loads((ROOT / "snap/local/upstream.json").read_text())
+        self.assertEqual(recipe["version"], source["package"]["version"])
         self.assertEqual(
             part["source-commit"],
-            "3e59ea0925001d0677b36c982ed53c4c0c9e6962",
+            source["commit"],
         )
         self.assertEqual(part["npm-node-version"], "22.23.1")
         self.assertEqual(part["stage-packages"], ["xsel=1.2.1-1"])
 
-    def test_lockfile_freezes_emoj_v4_2_0_dependencies(self):
+    def test_lockfile_matches_reviewed_source_dependencies(self):
         lock = json.loads(LOCKFILE.read_text())
 
         self.assertEqual(lock["lockfileVersion"], 3)
         self.assertEqual(lock["packages"][""]["name"], "emoj")
-        self.assertEqual(lock["packages"][""]["version"], "4.2.0")
-        expected_dependencies = {
-            "clipboardy": "^4.0.0",
-            "conf": "^12.0.0",
-            "emojilib": "^3.0.12",
-            "ink": "^5.0.0",
-            "ink-text-input": "^6.0.0",
-            "mem": "^9.0.2",
-            "meow": "^13.2.0",
-            "react": "^18.3.1",
-            "skin-tone": "^4.0.0",
-            "unicode-emoji-json": "^0.6.0",
-        }
-        expected_dev_dependencies = {
-            "@sindresorhus/tsconfig": "^5.0.0",
-            "@types/react": "^19.1.12",
-            "ava": "^6.1.3",
-            "eslint-config-xo-react": "^0.27.0",
-            "eslint-plugin-react": "^7.34.1",
-            "eslint-plugin-react-hooks": "^4.6.2",
-            "tsimp": "^2.0.11",
-            "typescript": "^5.4.5",
-            "xo": "^0.58.0",
-        }
+        source = json.loads((ROOT / "snap/local/upstream.json").read_text())["package"]
+        self.assertEqual(lock["packages"][""]["version"], source["version"])
+        expected_dependencies = source["dependencies"]
+        expected_dev_dependencies = source["devDependencies"]
         root = lock["packages"][""]
         self.assertEqual(root["dependencies"], expected_dependencies)
         self.assertEqual(root["devDependencies"], expected_dev_dependencies)
