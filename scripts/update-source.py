@@ -106,8 +106,10 @@ def resolve_source(tag, directory):
 
 
 def generate_lock(package, directory, node_version):
-    if run(['node', '--version'], directory) != 'v' + node_version:
-        raise ValueError('Use the same Node version as the reviewed recipe')
+    actual_node = run(['node', '--version'], directory).removeprefix('v')
+    expected_node = node_version.split('.')
+    if actual_node.split('.')[:len(expected_node)] != expected_node:
+        raise ValueError('Use a Node version matching the reviewed recipe')
     # Resolve only registry version ranges; do not run lifecycle scripts or allow
     # git/file/workspace dependencies to introduce a second source mechanism.
     for key in ('dependencies', 'devDependencies', 'optionalDependencies'):

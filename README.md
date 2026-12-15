@@ -15,7 +15,7 @@ Find and display emoji in your terminal:
 
 ## Updating the source and dependencies
 
-With Python 3, PyYAML, git, and the Node version pinned in the recipe:
+With Python 3, PyYAML, git, and Node matching the major version in the recipe:
 
 ```sh
 python3 scripts/update-source.py             # Offline identity checks

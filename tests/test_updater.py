@@ -133,6 +133,10 @@ class UpdaterTest(unittest.TestCase):
             return ''
         with patch.object(updater, 'run', side_effect=command):
             updater.generate_lock(self.source['package'], self.root, '22.23.1')
+            updater.generate_lock(self.source['package'], self.root, '22')
+            for mismatch in ('2', '24', '22.23.2'):
+                with self.assertRaises(ValueError):
+                    updater.generate_lock(self.source['package'], self.root, mismatch)
             package = copy.deepcopy(self.source['package'])
             package['dependencies']['react'] = 'git+https://example.com/repo'
             with self.assertRaises(ValueError):

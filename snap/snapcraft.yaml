@@ -23,7 +23,8 @@ parts:
     # Immutable release commit; provenance and package manifest: snap/local/upstream.json.
     source-commit: 3e59ea0925001d0677b36c982ed53c4c0c9e6962
     npm-include-node: true
-    npm-node-version: "22.23.1"
+    # Follow security updates within Node 22, which still provides armhf binaries.
+    npm-node-version: "22"
     build-packages:
       - python3-yaml
     override-build: |
@@ -51,3 +52,11 @@ parts:
       ln -s ../lib/node_modules/emoj/distribution/cli.js "${CRAFT_PART_INSTALL}/bin/emoj"
     stage-packages:
       - xsel=1.2.1-1
+    # Package managers are needed to build, but not to run emoj.
+    prime:
+      - -bin/npm
+      - -bin/npx
+      - -bin/corepack
+      - -lib/node_modules/npm
+      - -lib/node_modules/corepack
+      - -include/node
