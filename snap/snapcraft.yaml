@@ -7,6 +7,14 @@ base: core24
 grade: stable
 confinement: strict
 
+# Match the Linux architectures provided by Node 22 (no i386 binaries).
+platforms:
+  amd64:
+  arm64:
+  armhf:
+  ppc64el:
+  s390x:
+
 apps:
   emoj:
     command: bin/emoj
