@@ -177,6 +177,10 @@ def main():
     if tag == 'latest':
         request = urllib.request.Request(f'https://api.github.com/repos/{REPOSITORY}/releases/latest',
                                          headers={'User-Agent': 'emoj-snap-updater'})
+        token = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN')
+        if token:
+            # Authenticate discovery without forwarding the token on redirects.
+            request.add_unredirected_header('Authorization', 'Bearer ' + token)
         with urllib.request.urlopen(request, timeout=30) as response:
             release = json.load(response)
         if release.get('draft') or release.get('prerelease'):

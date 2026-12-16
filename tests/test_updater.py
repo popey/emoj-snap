@@ -1,17 +1,42 @@
 import copy
 import importlib.util
+import io
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('updater', ROOT / 'scripts/update-source.py')
 updater = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(updater)
+
+
+class ReleaseDiscoveryTest(unittest.TestCase):
+    def test_discovery_authenticates_but_redirects_do_not_receive_token(self):
+        for name in ('GH_TOKEN', 'GITHUB_TOKEN'):
+            with self.subTest(name=name), patch.dict(updater.os.environ, {name: 'test-token'}, clear=True):
+                with patch('sys.argv', ['update-source.py', 'latest']), patch.object(updater, 'update') as update:
+                    with patch.object(updater.urllib.request, 'urlopen', return_value=io.StringIO('{"tag_name":"v4.2.0"}')) as fetch:
+                        updater.main()
+                request = fetch.call_args.args[0]
+                self.assertEqual(request.full_url, 'https://api.github.com/repos/sindresorhus/emoj/releases/latest')
+                self.assertEqual(request.get_header('Authorization'), 'Bearer test-token')
+                redirect = updater.urllib.request.HTTPRedirectHandler().redirect_request(
+                    request, None, 302, 'Found', {}, 'https://elsewhere.invalid/release')
+                self.assertIsNone(redirect.get_header('Authorization'))
+                update.assert_called_once_with(ROOT, 'v4.2.0')
+
+    def test_discovery_failure_does_not_update_source(self):
+        error = urllib.error.HTTPError('https://api.github.com/repos/sindresorhus/emoj/releases/latest', 403, 'rate limit exceeded', {}, None)
+        with patch('sys.argv', ['update-source.py', 'latest']), patch.object(updater, 'update') as update:
+            with patch.object(updater.urllib.request, 'urlopen', side_effect=error), self.assertRaises(urllib.error.HTTPError):
+                updater.main()
+        update.assert_not_called()
 
 
 class UpdaterTest(unittest.TestCase):
